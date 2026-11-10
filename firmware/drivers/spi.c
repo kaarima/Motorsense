@@ -7,19 +7,21 @@
 #define GPIOB_BSRR (*(volatile uint32_t *)0x48000418UL)
 #define SPI2_BASE 0x40003800UL
 #define SPI2_CR1 (*(volatile uint32_t *)(SPI2_BASE + 0x00UL))
-#define SPI2_CFG1 (*(volatile uint32_t *)(SPI2_BASE + 0x08UL))
-#define SPI2_CFG2 (*(volatile uint32_t *)(SPI2_BASE + 0x0CUL))
-#define SPI2_SR (*(volatile uint32_t *)(SPI2_BASE + 0x14UL))
-#define SPI2_TXDR (*(volatile uint32_t *)(SPI2_BASE + 0x20UL))
-#define SPI2_RXDR (*(volatile uint32_t *)(SPI2_BASE + 0x30UL))
+#define SPI2_CR2 (*(volatile uint32_t *)(SPI2_BASE + 0x04UL))
+#define SPI2_SR (*(volatile uint32_t *)(SPI2_BASE + 0x08UL))
+#define SPI2_DR (*(volatile uint8_t *)(SPI2_BASE + 0x0CUL))
 
 #define GPIOB_CS_PIN 12U
-#define SPI_SR_RXP (1UL << 0)
-#define SPI_CFG2_MASTER (1UL << 22)
-#define SPI_CFG2_SSM (1UL << 26)
-#define SPI_CR1_SPE (1UL << 0)
-#define SPI_CR1_CSTART (1UL << 9)
-#define SPI_CR1_SSI (1UL << 12)
+#define SPI_SR_RXNE (1UL << 0)
+#define SPI_SR_TXE (1UL << 1)
+#define SPI_SR_BSY (1UL << 7)
+#define SPI_CR1_MSTR (1UL << 2)
+#define SPI_CR1_BR_DIV32 (4UL << 3)
+#define SPI_CR1_SPE (1UL << 6)
+#define SPI_CR1_SSI (1UL << 8)
+#define SPI_CR1_SSM (1UL << 9)
+#define SPI_CR2_FRXTH (1UL << 12)
+#define SPI_CR2_DS_8BIT (7UL << 8)
 
 void spi2_init(void)
 {
@@ -35,9 +37,8 @@ void spi2_init(void)
 
     GPIOB_BSRR = 1UL << GPIOB_CS_PIN;
     SPI2_CR1 = 0U;
-    SPI2_CFG1 = 7UL | (4UL << 28); /* 8-bit transfer, /32 prescaler */
-    SPI2_CFG2 = SPI_CFG2_MASTER | SPI_CFG2_SSM;
-    SPI2_CR1 = SPI_CR1_SSI | SPI_CR1_SPE | SPI_CR1_CSTART;
+    SPI2_CR2 = SPI_CR2_DS_8BIT | SPI_CR2_FRXTH;
+    SPI2_CR1 = SPI_CR1_MSTR | SPI_CR1_BR_DIV32 | SPI_CR1_SSI | SPI_CR1_SSM | SPI_CR1_SPE;
 }
 
 void spi2_select(void)
@@ -47,13 +48,17 @@ void spi2_select(void)
 
 void spi2_deselect(void)
 {
+    while ((SPI2_SR & SPI_SR_BSY) != 0U) {
+    }
     GPIOB_BSRR = 1UL << GPIOB_CS_PIN;
 }
 
 uint8_t spi2_transfer(uint8_t value)
 {
-    SPI2_TXDR = value;
-    while ((SPI2_SR & SPI_SR_RXP) == 0U) {
+    while ((SPI2_SR & SPI_SR_TXE) == 0U) {
     }
-    return (uint8_t)SPI2_RXDR;
+    SPI2_DR = value;
+    while ((SPI2_SR & SPI_SR_RXNE) == 0U) {
+    }
+    return SPI2_DR;
 }

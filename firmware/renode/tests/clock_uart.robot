@@ -46,5 +46,6 @@ IIS3DWB CWRU window RMS matches the Python reference without drops
 Create Machine And Load ELF
     [Arguments]    ${elf}
     Execute Command    mach create
+    Execute Command    include @${CURDIR}/../models/IIS3DWB.cs
     Execute Command    machine LoadPlatformDescription @${CURDIR}/../motorsense_g474.repl
     Execute Command    sysbus LoadELF @${CURDIR}/../../../build/firmware/${elf}
