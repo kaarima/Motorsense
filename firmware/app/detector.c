@@ -320,6 +320,9 @@ void detector_process(detector_result_t *result)
         features[6U + order] = 20.0F * log10f((target_peak + FLT_MIN) / (neighbor_mean + FLT_MIN));
     }
 
+    for (uint32_t index = 0U; index < DETECTOR_FEATURE_COUNT; ++index) {
+        result->z[index] = (features[index] - detector_center[index]) / detector_scale[index];
+    }
     result->score = detector_score(features, detector_center, detector_scale);
     result->anomalous = result->score > DETECTOR_THRESHOLD ? 1U : 0U;
 
@@ -337,4 +340,31 @@ void detector_process(detector_result_t *result)
     }
     result->window_index = windows_done++;
     window_pending = 0U;
+}
+
+void detector_spectrum(uint8_t *out, uint32_t bins)
+{
+    /* magnitude[] holds squared magnitudes of bins 1..total_high. */
+    float strongest = FLT_MIN;
+    for (uint32_t bin = 1U; bin <= total_high; ++bin) {
+        if (magnitude[bin] > strongest) {
+            strongest = magnitude[bin];
+        }
+    }
+    for (uint32_t out_bin = 0U; out_bin < bins; ++out_bin) {
+        const uint32_t first = 1U + (out_bin * total_high) / bins;
+        uint32_t last = (out_bin + 1U) * total_high / bins;
+        if (last < first) {
+            last = first;
+        }
+        float peak = 0.0F;
+        for (uint32_t bin = first; bin <= last; ++bin) {
+            if (magnitude[bin] > peak) {
+                peak = magnitude[bin];
+            }
+        }
+        const float below_db = -10.0F * log10f((peak + FLT_MIN) / strongest);
+        const float code = 2.0F * below_db + 0.5F;
+        out[out_bin] = code >= 255.0F ? 255U : (code <= 0.0F ? 0U : (uint8_t)code);
+    }
 }

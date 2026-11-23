@@ -4,3 +4,4 @@ include $ORIGIN/IIS3DWB.cs
 include $ORIGIN/STM32G4SPI.cs
 include $ORIGIN/STM32G4DMA.cs
 include $ORIGIN/STM32G4DMAMUX.cs
+include $ORIGIN/STM32G4FDCAN.cs

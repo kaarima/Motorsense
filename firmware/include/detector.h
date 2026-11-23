@@ -22,6 +22,7 @@ typedef enum {
 
 typedef struct {
     float features[DETECTOR_FEATURE_COUNT]; /* order: see detector_baseline.h */
+    float z[DETECTOR_FEATURE_COUNT];        /* (feature - median) / scale */
     float score;
     uint32_t anomalous; /* score > threshold for this window */
     detector_state_t state;
@@ -42,6 +43,11 @@ uint32_t detector_overruns(void);
 
 /* Computes features, score and state for the pending window. */
 void detector_process(detector_result_t *result);
+
+/* Envelope spectrum of the last processed window, 0-500 Hz in `bins` bins:
+ * each value is -2 x (dB below the strongest bin), clamped to 0..255
+ * (0 = strongest, 255 = 127.5 dB or more below). */
+void detector_spectrum(uint8_t *out, uint32_t bins);
 
 /* Score with explicit baseline values, for host tests. */
 float detector_score(const float features[DETECTOR_FEATURE_COUNT],

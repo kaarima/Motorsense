@@ -68,8 +68,9 @@ Done in Decision 009 (`fw/on-mcu-detector`).
 Deliverable: fab-ready KiCad project. Fabrication and physical bring-up are outside the current scope.
 
 ## Phase 6 — Renode CAN & PC viewer (weeks 11–14)
-- [ ] CAN protocol: message IDs, health frames, config frames
-- [ ] Renode CAN model/bridge sends health and spectrum data to the PC viewer
+- [x] CAN protocol v1: message IDs and health frames (`docs/protocol.md`, Decision 010); config frames not yet defined
+- [x] Renode FDCAN model (TX path, Renode CAN framework) sends health and spectrum frames; frame log for the PC viewer
+- [ ] Config frames (shaft speed, baseline upload) and FDCAN reception
 - [ ] PC viewer reads Renode CAN and displays live health + spectrum
 - [ ] Robot/host integration test covers CWRU replay through to viewer-visible health output
 
