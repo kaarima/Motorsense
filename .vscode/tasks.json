@@ -1,0 +1,49 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build firmware",
+            "type": "shell",
+            "command": "cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=firmware/cmake/arm-none-eabi.cmake -Wno-dev && cmake --build build --parallel 4",
+            "group": "build",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Renode GDB server",
+            "detail": "Dev container: firmware halted at Reset_Handler, GDB server on :3333",
+            "type": "shell",
+            "command": "renode --disable-xwt --console -e 'include @firmware/renode/debug.resc'",
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "renode",
+                "pattern": {"regexp": "^__never_matches__$"},
+                "background": {
+                    "activesBegins": true,
+                    "beginsPattern": "Renode, version",
+                    "endsPattern": "MotorSense GDB server ready on port 3333"
+                }
+            }
+        },
+        {
+            "label": "Renode: build and start GDB server",
+            "dependsOrder": "sequence",
+            "dependsOn": ["Build firmware", "Renode GDB server"]
+        },
+        {
+            "label": "Renode GDB server (Docker, host)",
+            "detail": "Host: Renode in the motorsense-dev container, port 3333 published",
+            "type": "shell",
+            "command": "tools/debug_server.sh",
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "renode",
+                "pattern": {"regexp": "^__never_matches__$"},
+                "background": {
+                    "activesBegins": true,
+                    "beginsPattern": "== building",
+                    "endsPattern": "MotorSense GDB server ready on port 3333"
+                }
+            }
+        }
+    ]
+}

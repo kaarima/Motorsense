@@ -1,0 +1,36 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Renode: debug firmware (dev container)",
+            "type": "cortex-debug",
+            "request": "launch",
+            "servertype": "external",
+            "gdbTarget": "localhost:3333",
+            "gdbPath": "gdb-multiarch",
+            "toolchainPrefix": "arm-none-eabi",
+            "executable": "${workspaceFolder}/build/firmware/motorsense.elf",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Renode: build and start GDB server",
+            "overrideLaunchCommands": ["-enable-pretty-printing"],
+            "runToEntryPoint": "main",
+            "showDevDebugOutput": "none"
+        },
+        {
+            "name": "Renode in Docker: debug firmware (host)",
+            "type": "cortex-debug",
+            "request": "launch",
+            "servertype": "external",
+            "gdbTarget": "localhost:3333",
+            "gdbPath": "gdb-multiarch",
+            "toolchainPrefix": "arm-none-eabi",
+            "executable": "${workspaceFolder}/build/firmware/motorsense.elf",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Renode GDB server (Docker, host)",
+            "preLaunchCommands": ["set substitute-path /workspace ${workspaceFolder}"],
+            "overrideLaunchCommands": ["-enable-pretty-printing"],
+            "runToEntryPoint": "main",
+            "showDevDebugOutput": "none"
+        }
+    ]
+}

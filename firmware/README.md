@@ -88,3 +88,35 @@ files for the baseline):
 PYTHONPATH=ml/src python tools/gen_detector_tables.py
 PYTHONPATH=ml/src python tools/make_detector_baseline.py
 ```
+
+## Debugging with GDB in Renode (Decision 012)
+
+`renode/debug.resc` loads the firmware with the CPU held at `Reset_Handler`
+(`ExecutionMode SingleStep`) and a GDB server on port 3333.
+
+**VS Code, dev container (recommended).** "Reopen in Container", then F5 on
+**Renode: debug firmware (dev container)**. The pre-launch task builds the
+firmware and starts Renode; Cortex-Debug attaches with `gdb-multiarch` and
+runs to `main`. Paths match because the container mounts the repository at
+`/workspace`, the path stored in the ELF's debug information.
+
+**VS Code on the host.** Install `gdb-multiarch` and `arm-none-eabi-objdump`
+(`binutils-arm-none-eabi`) on the host, then F5 on **Renode in Docker: debug
+firmware (host)**: Renode runs in the project container with port 3333
+published (`tools/debug_server.sh`) and GDB maps `/workspace` to the local
+checkout (`set substitute-path`).
+
+**Command line.**
+
+```sh
+tools/debug_server.sh                      # terminal 1: Renode + GDB server
+gdb-multiarch build/firmware/motorsense.elf \
+  -ex "set substitute-path /workspace $PWD" -ex "target remote :3333"
+(gdb) break detector_process
+(gdb) continue
+(gdb) monitor sysbus.spi2.iis3dwb SamplesRead   # any Renode monitor command
+```
+
+Known limits: to restart, stop and start the session (a `machine Reset` from
+GDB leaves stale registers); GDB cannot unwind through exception frames, so a
+backtrace inside an interrupt handler stops at the handler.
