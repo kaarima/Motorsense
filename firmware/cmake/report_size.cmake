@@ -1,27 +1,37 @@
+# Prints Flash, SRAM1+SRAM2 and CCM SRAM use per memory region, from
+# `arm-none-eabi-size -A` (section sizes). The Berkeley format used before
+# counted the CCM .ccm_bss section as SRAM bss.
 execute_process(
-    COMMAND "${SIZE}" --format=berkeley "${ELF}"
+    COMMAND "${SIZE}" -A "${ELF}"
     RESULT_VARIABLE size_result
     OUTPUT_VARIABLE size_output
     ERROR_VARIABLE size_error
     OUTPUT_STRIP_TRAILING_WHITESPACE
 )
-
 if(NOT size_result EQUAL 0)
     message(FATAL_ERROR "arm-none-eabi-size failed: ${size_error}")
 endif()
 
-string(REGEX MATCH "[ \t]*([0-9]+)[ \t]+([0-9]+)[ \t]+([0-9]+)[ \t]+[0-9]+[ \t]+[0-9a-fA-F]+[ \t]+[^ \t\n]+" size_match "${size_output}")
-if(NOT size_match)
-    message(FATAL_ERROR "Could not parse arm-none-eabi-size output:\n${size_output}")
-endif()
+function(section_size name out_var)
+    string(REGEX MATCH "\n${name}[ \t]+([0-9]+)" match "${size_output}")
+    if(match)
+        set(${out_var} "${CMAKE_MATCH_1}" PARENT_SCOPE)
+    else()
+        set(${out_var} 0 PARENT_SCOPE)
+    endif()
+endfunction()
 
-set(text_bytes "${CMAKE_MATCH_1}")
-set(data_bytes "${CMAKE_MATCH_2}")
-set(bss_bytes "${CMAKE_MATCH_3}")
-math(EXPR flash_used "${text_bytes} + ${data_bytes}")
-math(EXPR ram_used "${data_bytes} + ${bss_bytes}")
+foreach(section isr_vector text ARM.exidx data bss heap stack ccmram ccm_bss)
+    string(REPLACE "." "_" var "${section}")
+    section_size("\\.${section}" "size_${var}")
+endforeach()
 
-message(STATUS "MotorSense size report")
-message(STATUS "  Flash: ${flash_used} / 524288 bytes (text ${text_bytes} + data ${data_bytes})")
-message(STATUS "  SRAM1+SRAM2: ${ram_used} / 98304 bytes (data ${data_bytes} + bss ${bss_bytes})")
-message(STATUS "  CCM SRAM capacity: 32768 bytes")
+math(EXPR flash_used "${size_isr_vector} + ${size_text} + ${size_ARM_exidx} + ${size_data} + ${size_ccmram}")
+math(EXPR sram_used "${size_data} + ${size_bss} + ${size_heap} + ${size_stack}")
+math(EXPR ccm_used "${size_ccmram} + ${size_ccm_bss}")
+
+get_filename_component(elf_name "${ELF}" NAME)
+message(STATUS "MotorSense size report: ${elf_name}")
+message(STATUS "  Flash: ${flash_used} / 524288 bytes (vectors ${size_isr_vector} + text ${size_text} + data ${size_data})")
+message(STATUS "  SRAM1+SRAM2: ${sram_used} / 98304 bytes (data ${size_data} + bss ${size_bss} + heap ${size_heap} + stack ${size_stack})")
+message(STATUS "  CCM SRAM: ${ccm_used} / 32768 bytes (ccmram ${size_ccmram} + ccm_bss ${size_ccm_bss})")

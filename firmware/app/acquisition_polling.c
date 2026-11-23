@@ -6,8 +6,7 @@
 #include "acquisition.h"
 
 #include "iis3dwb.h"
-
-#define BLOCK_SAMPLES 256U
+#include "vibration.h"
 
 static acquisition_stats_t stats;
 
@@ -20,27 +19,27 @@ uint32_t acquisition_start(void)
     return 1U;
 }
 
-uint32_t acquisition_process_next_block(vibration_window_t *window)
+void acquisition_wait(volatile const uint32_t *flag)
 {
-    uint32_t completed = 0U;
-    uint32_t samples = 0U;
-    while (samples < BLOCK_SAMPLES) {
+    while (*flag == 0U) {
         uint32_t overrun;
         uint16_t level = iis3dwb_fifo_status(&overrun);
         if (overrun != 0U) {
             ++stats.fifo_overruns;
         }
-        for (; level > 0U && samples < BLOCK_SAMPLES; --level, ++samples) {
+        for (; level > 0U && *flag == 0U; --level) {
             int16_t x;
             if (iis3dwb_read_word_polled(&x) == 0U) {
                 ++stats.bad_words;
                 continue;
             }
-            completed |= vibration_push(x, window);
+            float sample;
+            if (vibration_resample(x, &sample) != 0U) {
+                acquisition_on_sample(sample);
+            }
         }
+        ++stats.blocks;
     }
-    ++stats.blocks;
-    return completed;
 }
 
 uint32_t acquisition_dropped(void)

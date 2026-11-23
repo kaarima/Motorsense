@@ -32,7 +32,7 @@ namespace Antmicro.Renode.Peripherals.Sensors
     {
         public IIS3DWB(IMachine machine, string playbackFile = "/workspace/build/cwru_iis3dwb.bin")
         {
-            playback = File.ReadAllBytes(playbackFile);
+            PlaybackFile = playbackFile;
             INT1 = new GPIO();
             odrTimer = new LimitTimer(machine.ClockSource, OdrTimerFrequency, this, "odr", OdrTimerLimit,
                 direction: Direction.Ascending, enabled: false, workMode: WorkMode.Periodic, eventEnabled: true);
@@ -41,6 +41,18 @@ namespace Antmicro.Renode.Peripherals.Sensors
         }
 
         public GPIO INT1 { get; }
+
+        // Replay file; set before starting the emulation to switch recordings.
+        public string PlaybackFile
+        {
+            get => playbackFile;
+            set
+            {
+                playback = File.ReadAllBytes(value);
+                playbackFile = value;
+                playbackCursor = 0;
+            }
+        }
 
         // Read-only counters for tests and measurement scripts.
         public int SamplesRead => samplesRead;
@@ -243,7 +255,8 @@ namespace Antmicro.Renode.Peripherals.Sensors
         private bool IfInc => (registers[Ctrl3C] & 0x04) != 0;
         private int Watermark => registers[FifoCtrl1] | ((registers[FifoCtrl2] & 0x01) << 8);
 
-        private readonly byte[] playback;
+        private byte[] playback;
+        private string playbackFile;
         private readonly LimitTimer odrTimer;
         private readonly byte[,] fifo = new byte[FifoDepthWords, 6];
         private byte[] registers;

@@ -10,6 +10,11 @@ cpu: CPU.CortexM @ sysbus
     nvic: nvic
     PerformanceInMips: 170
 
+// DWT cycle counter: counts emulated time at 170 MHz, i.e. one count per
+// instruction at PerformanceInMips 170 (not cycle-accurate).
+dwt: Miscellaneous.DWT @ sysbus 0xE0001000
+    frequency: 170000000
+
 flash: Memory.MappedMemory @ sysbus 0x08000000
     size: 0x80000
 

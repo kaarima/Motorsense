@@ -1,3 +1,5 @@
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/cmsis.cmake)
+
 set(FIRMWARE_SOURCES
     app/main.c
     app/vibration.c
@@ -18,21 +20,32 @@ add_custom_target(firmware-version
     VERBATIM
 )
 
-# ACQ_SOURCE selects the acquisition path: DMA (default) or the polling baseline.
-function(add_firmware_image target_name output_name acq_source acq_mode)
-    add_executable(${target_name} ${FIRMWARE_SOURCES} ${acq_source})
-    target_compile_definitions(${target_name} PRIVATE MOTORSENSE_ACQ_MODE="${acq_mode}")
+# acq_source selects the acquisition path (DMA or the polling baseline);
+# detector is 1 to link the on-MCU anomaly detector (Decision 009).
+function(add_firmware_image target_name output_name acq_source acq_mode detector)
+    set(sources ${FIRMWARE_SOURCES} ${acq_source})
+    if(detector)
+        list(APPEND sources app/detector.c ${CMSIS_DSP_SOURCES})
+    endif()
+    add_executable(${target_name} ${sources})
+    target_compile_definitions(${target_name} PRIVATE
+        MOTORSENSE_ACQ_MODE="${acq_mode}"
+        MOTORSENSE_DETECTOR=${detector}
+    )
     add_dependencies(${target_name} firmware-version)
     target_include_directories(${target_name} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
         "${CMAKE_CURRENT_BINARY_DIR}/generated"
     )
+    target_include_directories(${target_name} SYSTEM PRIVATE ${CMSIS_DSP_INCLUDE_DIRS})
 
     target_compile_options(${target_name} PRIVATE
         -mcpu=cortex-m4
         -mthumb
         -mfpu=fpv4-sp-d16
         -mfloat-abi=hard
+        -O2
+        -g
         -ffreestanding
         -fdata-sections
         -ffunction-sections
@@ -62,9 +75,9 @@ function(add_firmware_image target_name output_name acq_source acq_mode)
     )
 endfunction()
 
-add_firmware_image(motorsense motorsense app/acquisition_dma.c dma)
-add_firmware_image(motorsense_polling motorsense_polling app/acquisition_polling.c polling)
-add_firmware_image(motorsense_fault_test motorsense_fault_test app/acquisition_dma.c dma)
+add_firmware_image(motorsense motorsense app/acquisition_dma.c dma 1)
+add_firmware_image(motorsense_polling motorsense_polling app/acquisition_polling.c polling 0)
+add_firmware_image(motorsense_fault_test motorsense_fault_test app/acquisition_dma.c dma 0)
 target_compile_definitions(motorsense_fault_test PRIVATE MOTORSENSE_TEST_HARDFAULT=1)
 
 add_custom_target(size-report ALL
