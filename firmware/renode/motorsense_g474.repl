@@ -79,6 +79,14 @@ nvicInput40: Miscellaneous.CombinedInput @ none
     numberOfInputs: 6
     -> nvic@40
 
+// FDCAN1 (TX path model) and its message RAM; IT0 is IRQ 21 (stm32g474xx.h).
+fdcan1: CAN.STM32G4FDCAN @ sysbus 0x40006400
+    messageRamAddress: 0x4000A400
+    Line0 -> nvic@21
+
+sramcan: Memory.ArrayMemory @ sysbus 0x4000A400
+    size: 0xA00
+
 gpioPortA: GPIOPort.STM32_GPIOPort @ sysbus <0x48000000, +0x400>
     modeResetValue: 0xFFFFFFFF
     numberOfAFs: 16

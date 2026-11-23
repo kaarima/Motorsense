@@ -25,7 +25,7 @@ add_custom_target(firmware-version
 function(add_firmware_image target_name output_name acq_source acq_mode detector)
     set(sources ${FIRMWARE_SOURCES} ${acq_source})
     if(detector)
-        list(APPEND sources app/detector.c ${CMSIS_DSP_SOURCES})
+        list(APPEND sources app/detector.c app/health_frames.c drivers/fdcan.c ${CMSIS_DSP_SOURCES})
     endif()
     add_executable(${target_name} ${sources})
     target_compile_definitions(${target_name} PRIVATE

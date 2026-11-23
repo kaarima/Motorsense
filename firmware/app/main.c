@@ -2,6 +2,8 @@
 #if MOTORSENSE_DETECTOR
 #include "detector.h"
 #include "detector_baseline.h"
+#include "fdcan.h"
+#include "health_frames.h"
 #endif
 #include "clock.h"
 #include "uart.h"
@@ -125,6 +127,24 @@ static void print_fixed(float value, uint32_t decimals)
                  (unsigned long)(scaled % scale));
 }
 
+static uint32_t can_frames_failed;
+
+/* Sends the window's CAN health frames (protocol v1, docs/protocol.md). */
+static void send_health_frames(const detector_result_t *result, uint32_t cycles, float rms,
+                               uint32_t flags)
+{
+    uint8_t spectrum[HEALTH_SPECTRUM_BINS];
+    detector_spectrum(spectrum, HEALTH_SPECTRUM_BINS);
+    const health_meta_t meta = {.rms_counts = rms, .dsp_cycles = cycles, .flags = flags};
+    can_frame_t frames[HEALTH_FRAMES_PER_WINDOW];
+    const uint32_t count = health_frames_build(result, DETECTOR_THRESHOLD, spectrum, &meta, frames);
+    for (uint32_t index = 0U; index < count; ++index) {
+        if (fdcan1_send(&frames[index]) == 0U) {
+            ++can_frames_failed;
+        }
+    }
+}
+
 static void report_health(const detector_result_t *result, uint32_t cycles)
 {
     static const char *const states[] = {"HEALTHY", "WARNING", "FAULT"};
@@ -133,8 +153,9 @@ static void report_health(const detector_result_t *result, uint32_t cycles)
     print_fixed(result->score, 3U);
     (void)printf(" threshold=");
     print_fixed(DETECTOR_THRESHOLD, 3U);
-    (void)printf(" dsp_cycles=%lu overruns=%lu stack=%lu\n", (unsigned long)cycles,
-                 (unsigned long)detector_overruns(), (unsigned long)stack_high_water());
+    (void)printf(" dsp_cycles=%lu overruns=%lu stack=%lu can_failed=%lu\n", (unsigned long)cycles,
+                 (unsigned long)detector_overruns(), (unsigned long)stack_high_water(),
+                 (unsigned long)can_frames_failed);
     /* Exact float32 bits for the Renode parity test. */
     (void)printf("FEATURES window=%lu", (unsigned long)result->window_index);
     for (uint32_t index = 0U; index < DETECTOR_FEATURE_COUNT; ++index) {
@@ -176,7 +197,9 @@ int main(void)
 
 #if MOTORSENSE_DETECTOR
     dwt_init();
+    fdcan1_init();
     detector_reset(DETECTOR_SHAFT_RPM / 60.0F);
+    uint32_t overruns_reported = 0U;
 #endif
 
     uint32_t window_index = 0U;
@@ -201,7 +224,6 @@ int main(void)
             (unsigned long)stats->ht_irqs, (unsigned long)stats->tc_irqs,
             (unsigned long)stats->blocks, (unsigned long)stats->block_overruns,
             (unsigned long)stats->fifo_overruns, (unsigned long)stats->bad_words);
-        dropped_before = dropped_total;
 
 #if MOTORSENSE_DETECTOR
         if (detector_pending() != 0U) {
@@ -210,7 +232,17 @@ int main(void)
             detector_process(&result);
             const uint32_t cycles = DWT_CYCCNT - start;
             report_health(&result, cycles);
+            uint32_t flags = 0U;
+            if (detector_overruns() != overruns_reported) {
+                flags |= HEALTH_FLAG_DETECTOR_OVERRUN;
+                overruns_reported = detector_overruns();
+            }
+            if (dropped_total != dropped_before) {
+                flags |= HEALTH_FLAG_SAMPLES_DROPPED;
+            }
+            send_health_frames(&result, cycles, window.rms_counts, flags);
         }
 #endif
+        dropped_before = dropped_total;
     }
 }
