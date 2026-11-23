@@ -21,6 +21,9 @@ void Default_Handler(void);
 void HardFault_Handler(void);
 void SysTick_Handler(void);
 void LPUART1_IRQHandler(void);
+void DMA1_Channel1_IRQHandler(void) __attribute__((weak, alias("Default_Handler")));
+void DMA1_Channel2_IRQHandler(void) __attribute__((weak, alias("Default_Handler")));
+void EXTI15_10_IRQHandler(void) __attribute__((weak, alias("Default_Handler")));
 
 typedef union {
     uintptr_t initial_stack_pointer;
@@ -44,7 +47,13 @@ const vector_entry_t vector_table[VECTOR_COUNT] = {
     [12] = {.handler = Default_Handler},
     [14] = {.handler = Default_Handler},
     [15] = {.handler = SysTick_Handler},
-    [16 ... 106] = {.handler = Default_Handler},
+    /* External interrupt n is vector 16 + n (stm32g474xx.h IRQn_Type). */
+    [16 ... 26] = {.handler = Default_Handler},
+    [16 + 11] = {.handler = DMA1_Channel1_IRQHandler},
+    [16 + 12] = {.handler = DMA1_Channel2_IRQHandler},
+    [29 ... 55] = {.handler = Default_Handler},
+    [16 + 40] = {.handler = EXTI15_10_IRQHandler},
+    [57 ... 106] = {.handler = Default_Handler},
     [107] = {.handler = LPUART1_IRQHandler},
     [108 ... VECTOR_COUNT - 1] = {.handler = Default_Handler},
 };

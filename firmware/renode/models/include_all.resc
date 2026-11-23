@@ -1,0 +1,6 @@
+# Compiles every custom MotorSense peripheral model. Include before
+# LoadPlatformDescription. Paths are relative to this file ($ORIGIN).
+include $ORIGIN/IIS3DWB.cs
+include $ORIGIN/STM32G4SPI.cs
+include $ORIGIN/STM32G4DMA.cs
+include $ORIGIN/STM32G4DMAMUX.cs

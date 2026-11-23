@@ -44,21 +44,26 @@ before producing 6,000-sample windows. The Renode test replays the 12 kHz
 drive-end channel from CWRU `105.mat`, checks reported window RMS against the
 Python reference, and checks the overrun counter.
 
-Generate the ignored replay file, build, and run the Robot suite in the project
-Docker image:
+Generate the ignored replay file, build, and run every check (all Robot
+suites, pytest, pre-commit) in the project Docker image:
 
 ```sh
-docker run --rm -v "$PWD:/workspace" -w /workspace motorsense-dev:latest \
-  bash -lc 'python tools/generate_iis3dwb_playback.py ml/data/105.mat && \
-  cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=firmware/cmake/arm-none-eabi.cmake && \
-  cmake --build build --parallel 2 && \
-  renode-test firmware/renode/tests/clock_uart.robot'
+tools/check_all.sh
 ```
 
-Current Renode 1.15.3 platform support does not connect the custom Python
-register shim to an STM32 SPI controller or DMA request lines. The current
-firmware therefore polls the mock SPI window and uses CPU-filled ping-pong
-sample blocks; this proves CWRU playback and RMS parity, but does not meet the
-DMA half/full interrupt requirement. Replace the shim with a connected SPI
-slave model and add real DMA plus timer or DRDY-driven acquisition before
-treating the sampling milestone as complete or targeting the NUCLEO board.
+Acquisition (Decision 008): the IIS3DWB FIFO-threshold interrupt on PB11
+(EXTI11) starts a 449-byte SPI2 burst. TX and RX use DMA1 channels 2 and 1
+through DMAMUX, and the RX ring is a double buffer whose half and full
+interrupts hand 256-sample blocks to the resampler while the CPU sleeps in
+WFI. `motorsense_polling.elf` keeps the polling path as a baseline.
+
+| Image | Purpose |
+|---|---|
+| `motorsense.elf` | DMA acquisition (default) |
+| `motorsense_polling.elf` | Polling baseline for the CPU-time comparison |
+| `motorsense_fault_test.elf` | Deliberate HardFault for the register dump test |
+
+The custom Renode models live in `renode/models/` (IIS3DWB, G4 SPI, G4 DMA,
+DMAMUX) and are compiled by `renode/models/include_all.resc`, which must be
+included before the `.repl` is loaded. `renode/measure_fifo.resc` prints how
+many FIFO samples were read and dropped after fixed emulated times.

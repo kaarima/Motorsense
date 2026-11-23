@@ -1,4 +1,5 @@
 mach create "MotorSenseSTM32G474"
+include @firmware/renode/models/include_all.resc
 machine LoadPlatformDescription @firmware/renode/motorsense_g474.repl
 sysbus LoadELF @build/firmware/motorsense.elf
 start
