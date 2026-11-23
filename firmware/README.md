@@ -52,13 +52,14 @@ docker run --rm -v "$PWD:/workspace" -w /workspace motorsense-dev:latest \
   bash -lc 'python tools/generate_iis3dwb_playback.py ml/data/105.mat && \
   cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=firmware/cmake/arm-none-eabi.cmake && \
   cmake --build build --parallel 2 && \
-  renode-test firmware/renode/tests/clock_uart.robot'
+  renode-test firmware/renode/tests/clock_uart.robot firmware/renode/tests/vibration_spi.robot'
 ```
 
-Current Renode 1.15.3 platform support does not connect the custom Python
-register shim to an STM32 SPI controller or DMA request lines. The current
-firmware therefore polls the mock SPI window and uses CPU-filled ping-pong
-sample blocks; this proves CWRU playback and RMS parity, but does not meet the
-DMA half/full interrupt requirement. Replace the shim with a connected SPI
-slave model and add real DMA plus timer or DRDY-driven acquisition before
-treating the sampling milestone as complete or targeting the NUCLEO board.
+The IIS3DWB is a C# SPI slave model (`renode/models/IIS3DWB.cs`) attached to
+Renode's `STM32SPI` controller on SPI2. `renode/measure_fifo.resc` prints how
+many FIFO samples the firmware has read after fixed emulated times; a full
+window is 13,334 samples. The firmware still polls SPI and fills ping-pong
+blocks from the CPU. This proves CWRU playback and RMS parity through a real
+SPI controller, but does not meet the DMA half/full interrupt requirement. Add
+DMA plus timer or DRDY-driven acquisition before treating the sampling
+milestone as complete or targeting the NUCLEO board.

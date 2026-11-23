@@ -87,7 +87,11 @@ namespace Antmicro.Renode.Peripherals.Sensors
             return registers[address];
         }
 
-        private int RemainingSamples => SampleCount - fifoSample;
+        public int SamplesRead => fifoSample;
+
+        // FIFO_STATUS1/2 report unread words in the FIFO, not in the whole replay.
+        // The 3 KB FIFO holds 3072 / 7 = 438 words, so the 10-bit count never wraps.
+        private int RemainingSamples => System.Math.Min(SampleCount - fifoSample, FifoDepthWords);
         private int SampleCount => playback.Length / 6;
 
         private byte[] playback;
@@ -98,6 +102,7 @@ namespace Antmicro.Renode.Peripherals.Sensors
         private bool commandReceived;
         private bool readCommand;
 
+        private const int FifoDepthWords = 3072 / 7;
         private const byte WhoAmI = 0x0F;
         private const byte FifoStatus1 = 0x3A;
         private const byte FifoStatus2 = 0x3B;

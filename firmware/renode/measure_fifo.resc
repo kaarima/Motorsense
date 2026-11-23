@@ -1,0 +1,14 @@
+# Measurement helper: how many IIS3DWB FIFO samples the firmware has read after
+# fixed amounts of emulated time. Run from the repository root:
+#   renode --disable-xwt --console -e "include @firmware/renode/measure_fifo.resc"
+include @firmware/renode/models/IIS3DWB.cs
+mach create
+machine LoadPlatformDescription @firmware/renode/motorsense_g474.repl
+sysbus LoadELF @build/firmware/motorsense.elf
+emulation RunFor "0.2"
+sysbus.spi2.iis3dwb SamplesRead
+emulation RunFor "0.5"
+sysbus.spi2.iis3dwb SamplesRead
+emulation RunFor "1.0"
+sysbus.spi2.iis3dwb SamplesRead
+quit

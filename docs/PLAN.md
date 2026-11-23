@@ -28,7 +28,7 @@ Replay CWRU vibration through a Renode IIS3DWB-over-SPI model, run the bare-meta
 - [x] Freeze Phase 1 anomaly features and model as the initial firmware spec
 
 ## Phase 2 — Bare-metal firmware in Renode (weeks 1–6)
-Current slice: `fw/vibration-sampling` adds CWRU replay and 12 kHz RMS parity to Renode; connected SPI and real DMA remain open.
+Current slice: `fw/vibration-sampling-dma` routes the CWRU replay through a connected SPI slave model; real DMA remains open.
 - [x] Linker script, startup code, vector table
 - [x] Blink a GPIO in Renode (via registers only)
 - [x] Clock: HSI16 PLL to 170 MHz, flash wait states, SysTick
@@ -37,7 +37,8 @@ Current slice: `fw/vibration-sampling` adds CWRU replay and 12 kHz RMS parity to
 - [ ] Timer or data-ready-triggered sampling + DMA double buffer and half/full interrupts
 - [x] SPI register driver and Renode IIS3DWB register/FIFO replay shim fed with CWRU data (mock SPI window; not connected to a modeled STM32 SPI controller)
 - [x] Robot Framework Renode test checks CWRU window RMS against Python reference and checks the overrun counter
-- [ ] Replace mock SPI window with a connected SPI slave model; add GitHub Actions CI
+- [x] Replace mock SPI window with a connected SPI slave model (C# IIS3DWB on Renode `STM32SPI`)
+- [ ] Run the Renode suites in GitHub Actions CI
 
 ## Phase 3 — Schematic and analog simulation (weeks 3–8) · KiCad/ngspice
 - [ ] Block diagram + power budget
