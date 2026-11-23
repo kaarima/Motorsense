@@ -141,3 +141,12 @@ A real installation must collect a representative healthy baseline for that part
 ## Reproduction
 
 Run the notebook `ml/notebooks/02_classifier.ipynb` with the ignored CWRU files in `ml/data`, then run `pytest` and `pre-commit run --all-files`.
+
+## How to explain this in an interview
+
+"Instead of asking 'which fault is this', the sensor asks 'is this motor
+different from its own healthy baseline'. Ten scale-invariant features, a
+median/MAD baseline and a 95th-percentile threshold: on held-out loads it
+flagged 74 % of fault windows with 2.5 % false alarms, and 11 of 12 recordings
+of a fault size it never saw. I froze the MCU spec here: Q15 8192-point FFT,
+memory and cycle budget, and the parity test the C port must pass."

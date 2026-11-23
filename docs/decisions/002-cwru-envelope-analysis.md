@@ -32,3 +32,11 @@ Implement envelope demodulation with a Butterworth bandpass, zero-phase filterin
 
 - [CWRU bearing information](https://engineering.case.edu/bearingdatacenter/bearing-information) lists the drive-end 6205 dimensions and defect-frequency orders.
 - [CWRU 12 kHz drive-end data](https://engineering.case.edu/bearingdatacenter/12k-drive-end-bearing-fault-data) lists the 0 HP inner-race case and its approximate speed.
+
+## How to explain this in an interview
+
+"A bearing defect makes small repeated impacts that ring the structure at a
+few kHz. Looking at the raw spectrum hides the repetition rate, so I bandpass
+around 3 kHz, take the Hilbert envelope and look at the envelope's spectrum.
+For the inner-race recording the envelope peaks at the predicted BPFI, 162 Hz,
+about 130 times higher than on the healthy motor."

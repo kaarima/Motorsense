@@ -57,3 +57,11 @@ Comparing the first shaft harmonics resolves the ambiguity left by the large
 - [CWRU normal baseline data](https://engineering.case.edu/bearingdatacenter/normal-baseline-data)
 - [CWRU 12 kHz drive-end bearing fault data](https://engineering.case.edu/bearingdatacenter/12k-drive-end-bearing-fault-data)
 - [CWRU download notes](https://engineering.case.edu/bearingdatacenter/download-data-file)
+
+## How to explain this in an interview
+
+"The CWRU normal recording has no sample-rate field, and its biggest peak
+fits two interpretations. I compared the shaft harmonics with a fault
+recording known to be 12 kHz at the same speed: the normal file's harmonics
+sit at a quarter of the cycles-per-sample position, so it was sampled four
+times faster, at 48 kHz. I resample it before any comparison."

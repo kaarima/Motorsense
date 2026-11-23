@@ -48,3 +48,11 @@ exercise the dump path.
 
 - [RM0440: STM32G4 reference manual](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
 - [UM2505: NUCLEO-G474RE user manual](https://www.st.com/resource/en/user_manual/um2505-getting-started-with-stm32g4-series-nucleo64-board-stmicroelectronics.pdf)
+
+## How to explain this in an interview
+
+"The clock comes from HSI16 through the PLL to 170 MHz with voltage boost and
+four flash wait states, all register-level. The console is LPUART1 with an
+interrupt-driven ring buffer behind printf, and a HardFault handler that
+prints the stacked registers. Renode lacked the G4 LPUART, so I used a
+compatible register model and documented it."
