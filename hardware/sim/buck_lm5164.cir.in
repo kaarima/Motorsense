@@ -1,0 +1,69 @@
+* MotorSense 3.3 V buck, LM5164 operating point (Decision 013).
+* Power stage, feedback divider and Type-3 ripple network use the schematic values
+* (hardware/kicad/gen_schematic.py). The controller is a behavioural constant-on-time
+* (COT) model of the datasheet behaviour: tON = RON[kOhm] / (2.5 * VIN) us, a new on-time
+* starts when FB < VREF after a 50 ns minimum off-time, diode emulation at light load,
+* 3 ms soft start. Not modelled: current limit, dead time, switching losses.
+* Rendered by run_sims.py, which substitutes {VIN}, {ILOAD1}, {ILOAD2}, {TSTEP}, {TSTOP}.
+
+.param vin={VIN} ron_k=27.4
+Vin vin 0 {vin}
+
+* --- power stage: LM5164 high-side / low-side switches, SRN6045TA-470M, 2 x 22 uF ---
+S_hs vin sw hs_on 0 swhs
+S_ls sw 0 ls_on 0 swls
+D_body 0 sw dbody
+.model swhs sw vt=0.5 vh=0.05 ron=0.73 roff=10meg
+.model swls sw vt=0.5 vh=0.05 ron=0.33 roff=10meg
+.model dbody d is=1e-12 n=1.5 rs=0.05
+L1 sw lx 47u
+R_dcr lx l_out 0.25
+V_il l_out out 0
+C_out out c_esr 26u
+R_esr c_esr 0 4m
+I_load out 0 PWL(0 {ILOAD1} {TSTEP} {ILOAD1} {TSTEP}+1u {ILOAD2})
+
+* --- feedback divider (R4/R5) and Type-3 ripple injection (R6, C7, C8) ---
+R_fb1 out fb 100k
+R_fb2 fb 0 56.2k
+R_a sw ra 143k
+C_a ra out 3.3n
+C_b ra fb 56p
+
+* --- COT controller ---
+B_ref vref 0 V = 1.2 * min(time / 3m, 1)
+B_req req 0 V = V(fb) < V(vref) ? 1 : 0
+* on-time: 1 nF charged by 2.5 * VIN / RON[kOhm] mA reaches 1 V after tON
+C_t ct 0 1n
+B_t 0 ct I = V(q_a) > 0.5 ? 2.5 * V(vin) * 1e-3 / ron_k : -V(ct) / 5
+* minimum off-time: 1 nF charged by 20 mA reaches 1 V after 50 ns
+C_off coff 0 1n
+B_off 0 coff I = V(q_a) < 0.5 ? 20m : -V(coff) / 5
+
+A_req [req] [d_req] adc_logic
+A_tmr [ct coff] [d_ton d_offok] adc_timer
+.model adc_logic adc_bridge(in_low=0.5 in_high=0.5)
+* timing capacitors end their interval at 1 V
+.model adc_timer adc_bridge(in_low=1 in_high=1)
+A_set [d_req d_offok] d_set and2
+A_nrst d_ton d_nrst inv1
+A_hold [d_q d_nrst] d_hold and2
+A_q [d_set d_hold] d_q or2
+.model and2 d_and(rise_delay=1n fall_delay=1n)
+.model or2 d_or(rise_delay=1n fall_delay=1n)
+.model inv1 d_inverter(rise_delay=1n fall_delay=1n)
+A_dac [d_q] [q_a] dac
+.model dac dac_bridge(out_low=0 out_high=1 t_rise=2n t_fall=2n)
+B_hs hs_on 0 V = V(q_a)
+* diode emulation: the low-side switch conducts only while inductor current is above a
+* 10 mA zero-cross threshold (a hard 0 A threshold chatters and stalls the simulator)
+B_ls ls_on 0 V = (V(q_a) < 0.5 && I(V_il) > 10m) ? 1 : 0
+
+.options method=gear reltol=1e-4
+.control
+set filetype=binary
+tran 5n {TSTOP} 0 5n uic
+write {RAW} v(out) v(sw) i(V_il) v(fb) v(vref)
+quit
+.endc
+.end

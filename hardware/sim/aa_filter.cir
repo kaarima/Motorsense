@@ -1,0 +1,41 @@
+* MotorSense motor-current analog front end (Decision 013).
+* ACS725LLCTR-20AB-T: 66 mV/A at VCC = 3.3 V, zero current at VCC/2, internal filter
+* RF(int) = 1.8 kOhm with CF = C25 = 33 nF on the FILTER pin (datasheet ACS725-DS Rev. 21).
+* Then R10 = 1 kOhm, C26 = 47 nF to the STM32 ADC (PA0). ADC sampling capacitor and
+* switch resistance (5 pF, 1 kOhm) are assumptions, not datasheet values.
+Vcur cur 0 DC 0 AC 1 SIN(0 10 50)
+* sensor: amplifier output = 1.65 V + 0.066 V/A * I, then RF(int) and CF
+B_amp amp 0 V = 1.65 + 0.066 * V(cur)
+R_fint amp filt 1.8k
+C_f filt 0 33n
+* output buffer
+E_buf viout 0 filt 0 1
+R_out viout viout_r 1
+R10 viout_r adc 1k
+C26 adc 0 47n
+* ADC sample and hold, sampling every 41.7 us (24 kHz) for 1 us
+S_adc adc sh samp 0 sw_adc
+.model sw_adc sw vt=0.5 vh=0.01 ron=1k roff=1e12
+V_samp samp 0 PULSE(0 1 10m 1n 1n 1u 41.6667u)
+C_sh sh 0 5p
+
+.control
+set filetype=ascii
+ac dec 50 1 1meg
+let gain_db = db(v(adc) / 0.066)
+meas ac f3db WHEN gain_db=-3.0103
+meas ac att_2k FIND gain_db AT=2k
+meas ac att_12k FIND gain_db AT=12k
+meas ac att_22k FIND gain_db AT=22k
+meas ac att_50 FIND gain_db AT=50
+wrdata aa_ac.txt gain_db
+echo "f3db $&f3db" > aa_meas.txt
+echo "att_50 $&att_50" >> aa_meas.txt
+echo "att_2k $&att_2k" >> aa_meas.txt
+echo "att_12k $&att_12k" >> aa_meas.txt
+echo "att_22k $&att_22k" >> aa_meas.txt
+tran 0.2u 30m
+wrdata aa_tran.txt v(adc) v(sh) v(amp)
+quit
+.endc
+.end

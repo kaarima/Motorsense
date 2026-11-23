@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Pre-push gate: firmware build, all Renode suites, pytest, pre-commit.
+# Pre-push gate: hardware checks (KiCad), firmware build, all Renode suites,
+# pytest, pre-commit.
 # Runs inside the project image as the calling user:
 #   tools/check_all.sh            # from the repository root, on the host
 # Needs the CWRU files in ml/data (105.mat, 97.mat and the parity recordings).
@@ -7,6 +8,8 @@ set -euo pipefail
 
 IMAGE="${MOTORSENSE_IMAGE:-motorsense-dev:latest}"
 if [[ "${MOTORSENSE_IN_CONTAINER:-0}" != "1" ]]; then
+    echo "== hardware: schematic up to date, ERC, pin map (KiCad image)"
+    hardware/kicad/build.sh
     exec docker run --rm --user "$(id -u):$(id -g)" \
         -e HOME=/tmp -e MOTORSENSE_IN_CONTAINER=1 \
         -e PRE_COMMIT_HOME=/workspace/build/.pre-commit-cache \
