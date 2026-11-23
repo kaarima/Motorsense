@@ -1,14 +1,27 @@
 # MotorSense hardware
 
 Schematic (KiCad 9) and SPICE simulations for the STM32G474 motor condition
-sensor. PCB layout has not started (see "Next steps" in
+sensor. The board file holds every footprint and net, but placement, outline
+and routing have not started (see "Next steps" in
 `docs/decisions/013-hardware-schematic-and-simulation.md`).
+
+**Importing into EasyEDA:** import the KiCad project (schematic and
+`.kicad_pcb` together), not the schematic alone. In KiCad all 65 footprints are
+assigned and +3V3 / GND are separate nets (checked by `check_netlist.py`). Two
+things in the schematic file can mislead other importers: generic symbols
+(R, C, L, connectors) carry their footprint on the placed part, not in the
+embedded library copy; and the four PWR_FLAG symbols are power-type symbols
+that KiCad uses only as ERC flags, which an importer can turn into one shared
+"PWR_FLAG" net.
 
 | Path | What |
 |---|---|
 | `kicad/gen_schematic.py` | The circuit as data (parts, values, MPNs, pin-to-net maps); generates `motorsense.kicad_sch` |
 | `kicad/motorsense.kicad_sch` | Generated schematic, opens in KiCad 9 |
 | `kicad/check_pinmap.py` | Checks the MCU pin map against the netlist, the firmware and the Renode `.repl` |
+| `kicad/check_netlist.py` | Fails if a footprint is missing or not in the KiCad libraries, if +3V3/GND are not separate with their supply pins, or if a PCB pad's net differs from the schematic |
+| `kicad/update_pcb.py` | Scripted "Update PCB from Schematic": loads all 65 footprints with their nets into `motorsense.kicad_pcb` (unplaced, no outline yet) |
+| `kicad/motorsense.kicad_pcb` | Board file with every footprint and net; layout not started |
 | `kicad/build.sh` | Regenerate + ERC + pin-map check + PDF/BOM export, in the `kicad/kicad:9.0` image |
 | `docs/motorsense_schematic.pdf` | Schematic PDF |
 | `docs/bom.csv` | Bill of materials grouped by value/footprint/MPN |

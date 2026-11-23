@@ -23,3 +23,6 @@ ml/data/*
 *-backups/
 *.kicad_prl
 fp-info-cache
+
+# KiCad per-user state
+*.kicad_prl

@@ -60,7 +60,10 @@ data; "not verified" means from memory or an assumption.
 15. **Decoupling**: 4 x 100 nF + 4.7 uF on VDD, ferrite + 1 uF + 100 nF on
     VDDA/VREF+ (VREF+ tied to VDDA, internal reference not used). STM32G4
     datasheet recommendations not verified (st.com unreachable from here).
-16. **SWD**: 10-pin 1.27 mm Cortex debug header with SWO on PB3; NC/TDI not
+16. **TMP117 thermal pad (U4 pad 7)** is left unconnected on purpose: TI
+    recommends leaving it unsoldered for best accuracy ("not connected to the
+    device ground"; floating or grounded if soldered). Datasheet verified.
+17. **SWD**: 10-pin 1.27 mm Cortex debug header with SWO on PB3; NC/TDI not
     connected (PA15 is used for I2C1).
 
 ## Power budget (3.3 V rail)
@@ -82,6 +85,6 @@ which keeps them cool and leaves margin for later loads.
 
 ## Cosmetic
 
-17. The schematic is generated with net labels instead of drawn wires; some
+18. The schematic is generated with net labels instead of drawn wires; some
     labels on vertical resistors crowd their reference text. Fine for review,
     worth tidying once the circuit is final.
