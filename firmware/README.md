@@ -59,7 +59,7 @@ WFI. `motorsense_polling.elf` keeps the polling path as a baseline.
 
 | Image | Purpose |
 |---|---|
-| `motorsense.elf` | DMA acquisition (default) |
+| `motorsense.elf` | DMA acquisition + on-MCU anomaly detector (default) |
 | `motorsense_polling.elf` | Polling baseline for the CPU-time comparison |
 | `motorsense_fault_test.elf` | Deliberate HardFault for the register dump test |
 
@@ -67,3 +67,24 @@ The custom Renode models live in `renode/models/` (IIS3DWB, G4 SPI, G4 DMA,
 DMAMUX) and are compiled by `renode/models/include_all.resc`, which must be
 included before the `.repl` is loaded. `renode/measure_fifo.resc` prints how
 many FIFO samples were read and dropped after fixed emulated times.
+
+## On-MCU anomaly detector (Decision 009)
+
+`app/detector.c` streams every 12 kHz sample through moments, a 2.5-3.5 kHz
+bandpass and a FIR Hilbert envelope in the DMA interrupt. Once per window, the
+main loop runs the 8,192-point Q15 RFFT (CMSIS-DSP v1.16.2, fetched and
+verified by CMake), computes the 10 features and scores them against the
+baseline in `app/detector_baseline.h`. Each window prints:
+
+```
+HEALTH window=3 state=FAULT score=12.403 threshold=1.994 dsp_cycles=2727361 overruns=0 stack=648
+FEATURES window=3 40a0f8d2 ... (10 float32 values as hex, for the parity test)
+```
+
+Regenerate the generated headers from the repository root (needs the CWRU
+files for the baseline):
+
+```sh
+PYTHONPATH=ml/src python tools/gen_detector_tables.py
+PYTHONPATH=ml/src python tools/make_detector_baseline.py
+```

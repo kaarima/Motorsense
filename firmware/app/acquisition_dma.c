@@ -7,13 +7,17 @@
  *     -> SPI2 RX DMA (DMA1 ch1, DMAMUX SPI2_RX, circular) stores the 449 replies
  *        in a ring of 2 halves x 4 bursts
  *   DMA1 ch2 TC -> CS high, re-read FIFO level, start another burst if still >= 64
- *   DMA1 ch1 HT/TC -> one half (4 bursts = 256 samples, 9.6 ms) is ready
- *   main loop: WFI until a half is ready, then resample + accumulate it.
+ *   DMA1 ch1 HT/TC -> one half (4 bursts = 256 samples, 9.6 ms) is ready and is
+ *        resampled in the interrupt; each 12 kHz sample goes to
+ *        acquisition_on_sample (Decision 009 moved this out of the main loop so
+ *        the per-window FFT there cannot delay block handling).
+ *   main loop: WFI until the application flag is set.
  */
 #include "acquisition.h"
 
 #include "iis3dwb.h"
 #include "spi.h"
+#include "vibration.h"
 
 #include <stddef.h>
 
@@ -72,9 +76,7 @@
 static uint8_t rx_ring[2U * HALF_BYTES];
 static uint8_t tx_burst[BURST_BYTES];
 
-static volatile uint32_t halves_ready; /* bit h set: half h holds new data */
 static volatile uint32_t burst_active;
-static uint32_t next_half;
 static acquisition_stats_t stats;
 
 static void nvic_enable(uint32_t irqn)
@@ -94,15 +96,11 @@ static void start_burst(void)
     spi2_dma_enable(1U, 1U); /* order as HAL_SPI_TransmitReceive_DMA: RX first, TXDMAEN last */
 }
 
-static void finish_burst(void)
+/* Starts a burst only if the FIFO really holds a full burst. The EXTI pending
+ * bit can be stale: INT1 may rise while finish_burst is running, which then
+ * drains the FIFO itself, and the EXTI handler runs afterwards (Decision 009). */
+static void start_burst_if_ready(void)
 {
-    spi2_wait_idle();
-    spi2_dma_enable(0U, 0U);
-    spi2_deselect();
-    ++stats.bursts;
-
-    /* Re-read the level rather than trusting INT1 edges: if the FIFO is still
-     * at or above the watermark, no new rising edge would come. */
     uint32_t overrun;
     const uint16_t level = iis3dwb_fifo_status(&overrun);
     if (overrun != 0U) {
@@ -115,12 +113,24 @@ static void finish_burst(void)
     }
 }
 
+static void finish_burst(void)
+{
+    spi2_wait_idle();
+    spi2_dma_enable(0U, 0U);
+    spi2_deselect();
+    ++stats.bursts;
+
+    /* Re-read the level rather than trusting INT1 edges: if the FIFO is still
+     * at or above the watermark, no new rising edge would come. */
+    start_burst_if_ready();
+}
+
 void EXTI15_10_IRQHandler(void)
 {
     if ((EXTI_PR1 & (1UL << INT1_PIN)) != 0U) {
         EXTI_PR1 = 1UL << INT1_PIN; /* write 1 to clear */
         if (burst_active == 0U) {
-            start_burst();
+            start_burst_if_ready();
         }
     }
 }
@@ -133,26 +143,44 @@ void DMA1_Channel2_IRQHandler(void)
     }
 }
 
-static void mark_half_ready(uint32_t half)
+static void process_half(uint32_t half_index)
 {
-    if ((halves_ready & (1UL << half)) != 0U) {
-        ++stats.block_overruns;
+    const uint8_t *half = &rx_ring[half_index * HALF_BYTES];
+    for (uint32_t burst = 0U; burst < BURSTS_PER_HALF; ++burst) {
+        const uint8_t *word = &half[burst * BURST_BYTES + 1U]; /* skip command echo */
+        for (uint32_t index = 0U; index < ACQ_WATERMARK_WORDS; ++index) {
+            if (!IIS3DWB_WORD_IS_ACCEL(word[0])) {
+                ++stats.bad_words;
+            } else {
+                const int16_t x = (int16_t)((uint16_t)word[1] | ((uint16_t)word[2] << 8));
+                float sample;
+                if (vibration_resample(x, &sample) != 0U) {
+                    acquisition_on_sample(sample);
+                }
+            }
+            word += IIS3DWB_WORD_BYTES;
+        }
     }
-    halves_ready |= 1UL << half;
+    ++stats.blocks;
 }
 
 void DMA1_Channel1_IRQHandler(void)
 {
     const uint32_t isr = DMA1_ISR;
-    if ((isr & DMA_ISR_HTIF(RX_CHANNEL)) != 0U) {
+    const uint32_t half_done = (isr & DMA_ISR_HTIF(RX_CHANNEL)) != 0U;
+    const uint32_t full_done = (isr & DMA_ISR_TCIF(RX_CHANNEL)) != 0U;
+    if (half_done != 0U && full_done != 0U) {
+        ++stats.block_overruns; /* one half was not handled before the next one filled */
+    }
+    if (half_done != 0U) {
         DMA1_IFCR = DMA_ISR_HTIF(RX_CHANNEL);
         ++stats.ht_irqs;
-        mark_half_ready(0U);
+        process_half(0U);
     }
-    if ((isr & DMA_ISR_TCIF(RX_CHANNEL)) != 0U) {
+    if (full_done != 0U) {
         DMA1_IFCR = DMA_ISR_TCIF(RX_CHANNEL);
         ++stats.tc_irqs;
-        mark_half_ready(1U);
+        process_half(1U);
     }
 }
 
@@ -203,42 +231,20 @@ uint32_t acquisition_start(void)
     return 1U;
 }
 
-uint32_t acquisition_process_next_block(vibration_window_t *window)
+void acquisition_wait(volatile const uint32_t *flag)
 {
-    /* Sleep until the expected half is ready. Interrupts are masked while
-     * checking so a DMA interrupt cannot slip in between the check and WFI;
-     * WFI still wakes on a pending interrupt, which runs after cpsie. */
+    /* Interrupts are masked while checking so one cannot slip in between the
+     * check and WFI; WFI still wakes on a pending interrupt, which runs after
+     * cpsie. */
     for (;;) {
         __asm volatile("cpsid i" ::: "memory");
-        if ((halves_ready & (1UL << next_half)) != 0U) {
+        if (*flag != 0U) {
             __asm volatile("cpsie i" ::: "memory");
-            break;
+            return;
         }
         __asm volatile("wfi");
         __asm volatile("cpsie i" ::: "memory");
     }
-
-    uint32_t completed = 0U;
-    const uint8_t *half = &rx_ring[next_half * HALF_BYTES];
-    for (uint32_t burst = 0U; burst < BURSTS_PER_HALF; ++burst) {
-        const uint8_t *word = &half[burst * BURST_BYTES + 1U]; /* skip command echo */
-        for (uint32_t index = 0U; index < ACQ_WATERMARK_WORDS; ++index) {
-            if (!IIS3DWB_WORD_IS_ACCEL(word[0])) {
-                ++stats.bad_words;
-            } else {
-                const int16_t x = (int16_t)((uint16_t)word[1] | ((uint16_t)word[2] << 8));
-                completed |= vibration_push(x, window);
-            }
-            word += IIS3DWB_WORD_BYTES;
-        }
-    }
-
-    __asm volatile("cpsid i" ::: "memory");
-    halves_ready &= ~(1UL << next_half);
-    __asm volatile("cpsie i" ::: "memory");
-    next_half ^= 1U;
-    ++stats.blocks;
-    return completed;
 }
 
 uint32_t acquisition_dropped(void)

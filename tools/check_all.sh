@@ -2,7 +2,7 @@
 # Pre-push gate: firmware build, all Renode suites, pytest, pre-commit.
 # Runs inside the project image as the calling user:
 #   tools/check_all.sh            # from the repository root, on the host
-# Needs ml/data/105.mat (CWRU) for the replay; see firmware/README.md.
+# Needs the CWRU files in ml/data (105.mat, 97.mat and the parity recordings).
 set -euo pipefail
 
 IMAGE="${MOTORSENSE_IMAGE:-motorsense-dev:latest}"
@@ -15,10 +15,10 @@ fi
 
 git config --global --add safe.directory /workspace
 
-echo "== replay"
-if [[ ! -f build/cwru_iis3dwb.bin ]]; then
-    python tools/generate_iis3dwb_playback.py ml/data/105.mat
-fi
+echo "== replays (inner race 105, healthy 97)"
+export PYTHONPATH="/workspace/ml/src${PYTHONPATH:+:$PYTHONPATH}"
+python tools/generate_iis3dwb_playback.py ml/data/105.mat >/dev/null
+python tools/generate_iis3dwb_playback.py ml/data/97.mat --name 097 >/dev/null
 
 echo "== firmware build"
 cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=firmware/cmake/arm-none-eabi.cmake >/dev/null
