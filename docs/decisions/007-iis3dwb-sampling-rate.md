@@ -38,3 +38,10 @@ the FIFO threshold interrupt, and the DMA acquisition path.
 
 - [IIS3DWB datasheet DS12569, Rev. 8](https://www.st.com/resource/en/datasheet/iis3dwb.pdf): fixed 26.7 kHz ODR and 3 KB FIFO (page 2), SPI protocol (section 3.2), FIFO modes and seven-byte words (section 4.3), FIFO BDR configuration (section 9.4–9.5).
 - [IIS3DWB application note AN5444](https://www.st.com/resource/en/application_note/an5444-iis3dwb-ultrawide-bandwidth-lownoise-3axis-digital-vibration-sensor-stmicroelectronics.pdf): FIFO batching and timestamp-decimation behavior (section 6.1).
+
+## How to explain this in an interview
+
+"The IIS3DWB only runs at 26.667 kHz, but my detector was designed at 12 kHz.
+I kept the 12 kHz contract and resample on the MCU with a 9/20 rational
+filter, and I replay the CWRU data through a simulated sensor at the real
+rate, so the firmware sees the same data path as on hardware."

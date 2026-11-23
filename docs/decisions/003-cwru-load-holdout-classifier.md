@@ -167,3 +167,11 @@ motor, sensor mounting, and fault sizes before making performance claims.
 - [CWRU apparatus and procedures](https://engineering.case.edu/bearingdatacenter/apparatus-and-procedures) (collection sample rates)
 - [CWRU bearing information](https://engineering.case.edu/bearingdatacenter/bearing-information) (bearing geometry and defect orders)
 - [Decision 001: CWRU 97.mat sample rate](001-cwru-sampling-rate.md)
+
+## How to explain this in an interview
+
+"I trained a fault classifier on envelope-band energies, RMS, kurtosis and
+crest factor, and tested it on whole recordings it had never seen: by held-out
+load it scored 0.99 balanced accuracy, but on an unseen fault size it dropped
+to 0.56 per window. That gap is why the product output became a per-motor
+anomaly detector rather than a fault classifier."

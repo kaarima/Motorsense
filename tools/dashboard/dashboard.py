@@ -208,9 +208,11 @@ def follow(path: Path, dashboard: Dashboard) -> None:
     plt.show()
 
 
-def render_gif(windows: list[protocol.HealthWindow], dashboard: Dashboard, path: Path) -> None:
+def render_gif(
+    windows: list[protocol.HealthWindow], dashboard: Dashboard, path: Path, dpi: int = 80
+) -> None:
     writer = PillowWriter(fps=2)
-    with writer.saving(dashboard.figure, str(path), dpi=80):
+    with writer.saving(dashboard.figure, str(path), dpi=dpi):
         for window in windows:
             dashboard.add(window)
             writer.grab_frame()
@@ -226,6 +228,7 @@ def main() -> None:
     mode.add_argument("--follow", action="store_true", help="live window, tail the log")
     mode.add_argument("--gif", type=Path, help="render every window into an animated GIF")
     mode.add_argument("--png", type=Path, help="render the last window to a PNG")
+    parser.add_argument("--dpi", type=int, default=80, help="resolution of GIF/PNG output")
     args = parser.parse_args()
 
     dashboard = Dashboard(load_baseline(args.baseline))
@@ -236,14 +239,14 @@ def main() -> None:
     if not windows:
         raise SystemExit(f"no complete windows in {args.log}")
     if args.gif:
-        render_gif(windows, dashboard, args.gif)
+        render_gif(windows, dashboard, args.gif, args.dpi)
         print(f"wrote {args.gif} ({len(windows)} windows)")
     else:
         for window in windows:
             dashboard.history.append(window)
         dashboard.draw()
         output = args.png or ROOT / "build" / "dashboard.png"
-        dashboard.figure.savefig(output, dpi=100)
+        dashboard.figure.savefig(output, dpi=args.dpi)
         print(f"wrote {output} ({len(windows)} windows)")
 
 

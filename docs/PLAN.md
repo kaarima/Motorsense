@@ -79,12 +79,14 @@ Deliverable: fab-ready KiCad project. Fabrication and physical bring-up are outs
 - [x] Robot/host integration test covers CWRU replay through to viewer-visible health output (`can_health.robot`, `test_dashboard.py`)
 
 ## Phase 7 — Virtual demo & polish (weeks 14–16)
-- [ ] README: block diagram, renders, plots, results
-- [ ] Demo video: CWRU replay in Renode → fault detected → PC viewer alert
+- [x] README: block diagram (Mermaid), results table, limitations, 3-command quick start
+- [x] Demo GIF: CWRU replay in Renode → fault detected → PC viewer alert (`docs/media/demo.gif`); a narrated video is still open
+- [x] "How to explain this in an interview" section in every decision record
 - [ ] LinkedIn post + add to CV
 - [ ] Optional follow-up: run the hardware-ready firmware on a NUCLEO-G474RE
 
 ---
 
 ## Decisions log
-Record each important choice in `docs/decisions/NNN-title.md`: problem, options, choice, reason.
+Record each important choice in `docs/decisions/NNN-title.md`: problem, options, choice, reason,
+results, and a short "how to explain this in an interview" section.
