@@ -43,13 +43,15 @@ Phase 2 acquisition is done (Decision 008); the on-MCU detector is Decision 009.
 - [x] Run the Renode suites in GitHub Actions CI (`firmware-renode` job: `tools/fetch_cwru.sh` + `tools/check_all.sh`; not yet run on GitHub: billing)
 
 ## Phase 3 — Schematic and analog simulation (weeks 3–8) · KiCad/ngspice
-- [ ] Block diagram + power budget
-- [ ] MCU core: decoupling, HSE crystal, NRST, BOOT0, SWD
-- [ ] Power: 12–24 V input, protection, buck → 3.3 V
-- [ ] Accelerometer, current sensor, temperature sensor
-- [ ] CAN-FD transceiver + termination; USB-C
-- [ ] SPICE: buck behavior, current-sense amp, anti-aliasing filter
-- [ ] ERC clean; schematic PDF exported
+Done in Decision 013 (`hardware/`); open points in `hardware/docs/design_review.md`.
+- [x] Power budget (block diagram: README, milestone 8)
+- [x] MCU core: decoupling, HSE crystal, NRST, BOOT0 (PB8, option bytes), SWD with SWO
+- [x] Power: 12–24 V input, polyfuse + TVS + reverse-polarity Schottky, LM5164 buck → 3.3 V
+- [x] Accelerometer (IIS3DWB), current sensor (ACS725 + RC), temperature sensor (TMP117)
+- [x] CAN transceiver (SN65HVD230, classic CAN) + switchable split termination; USB-C (data only)
+- [x] SPICE: buck (COT behavioural controller, 4 cases) and current-sense anti-aliasing filter
+- [x] ERC clean (0 errors, 0 warnings); schematic PDF and BOM exported; pin map checked against firmware/.repl
+- [ ] Resolve the 7 "must change or confirm" items before layout
 Scope: schematic and SPICE verification only; stop at design and simulation.
 
 ## Phase 4 — DSP + anomaly detection on the MCU (weeks 7–11)

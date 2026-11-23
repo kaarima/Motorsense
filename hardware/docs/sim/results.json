@@ -1,0 +1,56 @@
+{
+  "vout_ideal_v": 3.3352313167259786,
+  "buck": {
+    "vin24_step": {
+      "vin_v": 24.0,
+      "load_a": 0.1,
+      "vout_mean_v": 3.359355892241493,
+      "vout_ripple_mv": 11.77424025339624,
+      "il_ripple_ma": 225.6539729664766,
+      "il_peak_ma": 273.79444757817595,
+      "fsw_khz": 276.5476580787917,
+      "startup_overshoot_mv": 5.102975543765709,
+      "step_load_a": 0.5,
+      "step_undershoot_mv": 25.597145293261292,
+      "step_settle_us": 0.0,
+      "vout_after_step_v": 3.36171052070221
+    },
+    "vin12": {
+      "vin_v": 12.0,
+      "load_a": 0.1,
+      "vout_mean_v": 3.3578260068295966,
+      "vout_ripple_mv": 2.706562007861457,
+      "il_ripple_ma": 168.06370927371006,
+      "il_peak_ma": 272.59233217404244,
+      "fsw_khz": 309.8317219131795,
+      "startup_overshoot_mv": 1.981136486278512
+    },
+    "vin36": {
+      "vin_v": 36.0,
+      "load_a": 0.1,
+      "vout_mean_v": 3.3589497402156936,
+      "vout_ripple_mv": 12.971810571014597,
+      "il_ripple_ma": 238.95506780828413,
+      "il_peak_ma": 274.85382636515254,
+      "fsw_khz": 257.2734228022644,
+      "startup_overshoot_mv": 6.991719065735147
+    },
+    "vin24_light": {
+      "vin_v": 24.0,
+      "load_a": 0.01,
+      "vout_mean_v": 3.3422997320523526,
+      "vout_ripple_mv": 11.47933028782111,
+      "il_ripple_ma": 202.58000616326655,
+      "il_peak_ma": 236.79646919337927,
+      "fsw_khz": 30.488180841216536,
+      "startup_overshoot_mv": 5.916362055971902
+    }
+  },
+  "aa_filter": {
+    "f3db": 1919.05,
+    "att_50": -0.002461,
+    "att_2k": -3.2253,
+    "att_12k": -24.5636,
+    "att_22k": -34.7141
+  }
+}
