@@ -28,11 +28,11 @@ Renode 1.15.3 has no IIS3DWB model. The current prototype implements
 `WHO_AM_I=0x7B`, the control registers used by initialization, FIFO
 watermark/overrun/count status, and sequential seven-byte FIFO words sourced
 from the binary replay. It is a C# `ISPIPeripheral`
-(`firmware/renode/models/IIS3DWB.cs`) attached to Renode's `STM32SPI`
-controller, so firmware drives the real G4 SPI2 register map (CR1/CR2/SR/DR).
-FIFO_STATUS reports `min(remaining replay, 438)` words, the 3 KB FIFO depth;
-reporting the whole remaining replay made the 10-bit count wrap to zero and
-stall the firmware. DMA and DRDY-timed acquisition remain open (Phase 2 plan).
+(`firmware/renode/models/IIS3DWB.cs`) attached to the SPI2 controller model, so firmware drives the real G4 SPI2 register map (CR1/CR2/SR/DR).
+FIFO_STATUS reports the FIFO level, at most 438 words (the 3 KB depth); an
+earlier version reported the whole remaining replay, whose 10-bit count
+wrapped to zero and stalled the firmware. Decision 008 adds sample timing,
+the FIFO threshold interrupt, and the DMA acquisition path.
 
 ## Sources
 
