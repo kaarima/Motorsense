@@ -1,0 +1,12 @@
+# Starts the firmware in Renode, halted, with a GDB server on port 3333.
+# Used by the VS Code "Renode GDB server" task and tools/debug_server.sh.
+# From the repository root (paths are those of the dev container, /workspace):
+#   renode --console -e "include @firmware/renode/debug.resc"
+include @firmware/renode/models/include_all.resc
+mach create "MotorSenseDebug"
+machine LoadPlatformDescription @firmware/renode/motorsense_g474.repl
+sysbus.spi2.iis3dwb PlaybackFile "/workspace/build/cwru_iis3dwb.bin"
+sysbus LoadELF @/workspace/build/firmware/motorsense.elf
+sysbus.cpu ExecutionMode SingleStep
+machine StartGdbServer 3333
+echo "MotorSense GDB server ready on port 3333"
