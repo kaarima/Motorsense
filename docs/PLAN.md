@@ -71,8 +71,9 @@ Deliverable: fab-ready KiCad project. Fabrication and physical bring-up are outs
 - [x] CAN protocol v1: message IDs and health frames (`docs/protocol.md`, Decision 010); config frames not yet defined
 - [x] Renode FDCAN model (TX path, Renode CAN framework) sends health and spectrum frames; frame log for the PC viewer
 - [ ] Config frames (shaft speed, baseline upload) and FDCAN reception
-- [ ] PC viewer reads Renode CAN and displays live health + spectrum
-- [ ] Robot/host integration test covers CWRU replay through to viewer-visible health output
+- [x] PC viewer reads the Renode CAN frame log and displays live health + spectrum + features (`tools/dashboard`, Decision 011)
+- [x] One-command demo, healthy -> inner-race replay (`tools/demo.sh`)
+- [x] Robot/host integration test covers CWRU replay through to viewer-visible health output (`can_health.robot`, `test_dashboard.py`)
 
 ## Phase 7 — Virtual demo & polish (weeks 14–16)
 - [ ] README: block diagram, renders, plots, results
