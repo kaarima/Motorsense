@@ -1,0 +1,12 @@
+# Demo: healthy CWRU 97 (5 s) then inner-race 105 (10 s) through the firmware.
+# CAN health frames go to build/demo_can.log for tools/dashboard, the UART to
+# build/demo_uart.log. Started by tools/demo.sh (paths are inside the container).
+include @firmware/renode/models/include_all.resc
+mach create "MotorSenseDemo"
+machine LoadPlatformDescription @firmware/renode/motorsense_g474.repl
+sysbus.spi2.iis3dwb PlaybackFile "/workspace/build/replay_demo.bin"
+sysbus.fdcan1 FrameLogFile "/workspace/build/demo_can.log"
+sysbus.lpuart1 CreateFileBackend @/workspace/build/demo_uart.log true
+sysbus LoadELF @build/firmware/motorsense.elf
+emulation RunFor "15"
+quit
