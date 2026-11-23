@@ -28,7 +28,7 @@ Replay CWRU vibration through a Renode IIS3DWB-over-SPI model, run the bare-meta
 - [x] Freeze Phase 1 anomaly features and model as the initial firmware spec
 
 ## Phase 2 — Bare-metal firmware in Renode (weeks 1–6)
-Current slice: `fw/vibration-sampling-dma` adds EXTI-triggered SPI DMA acquisition with G4 DMA/DMAMUX/SPI Renode models (Decision 008).
+Phase 2 acquisition is done (Decision 008); the on-MCU detector is Decision 009.
 - [x] Linker script, startup code, vector table
 - [x] Blink a GPIO in Renode (via registers only)
 - [x] Clock: HSI16 PLL to 170 MHz, flash wait states, SysTick
@@ -52,11 +52,13 @@ Current slice: `fw/vibration-sampling-dma` adds EXTI-triggered SPI DMA acquisiti
 Scope: schematic and SPICE verification only; stop at design and simulation.
 
 ## Phase 4 — DSP + anomaly detection on the MCU (weeks 7–11)
-- [ ] Port features to C with CMSIS-DSP
-- [ ] Check C results match Python (same input → same numbers)
-- [ ] Store per-motor robust healthy baseline (feature medians, scales, threshold) and score on-device
-- [ ] Measure RAM, flash, inference time
-- [ ] Health state output: healthy / warning / fault
+Done in Decision 009 (`fw/on-mcu-detector`).
+- [x] Port features to C with CMSIS-DSP (Q15 8,192-point RFFT, float32 filters and features; CMSIS-DSP v1.16.2 pinned by SHA-256)
+- [x] Check C results match Python: host gate and on-target Renode test against the float64 MCU reference (ratios within 1.7 %, Decision 004 tolerance 5 %; no decision changes)
+- [x] Store per-motor robust healthy baseline (feature medians, scales, threshold) and score on-device (recalibrated on the MCU algorithm)
+- [x] Measure RAM, flash, inference time: 2.73 M cycles per window (16 % of 17 M), 65.3 KiB SRAM + 24 KiB CCM, 86 KiB flash, 648 B stack
+- [x] Health state output: healthy / warning / fault (Renode: healthy replay HEALTHY, inner-race replay FAULT)
+- [ ] Replace the fixed shaft speed with a speed input; validate the baseline on more than one motor
 
 ## Phase 5 — PCB layout (weeks 8–12)
 - [ ] Stackup (4-layer), placement, routing

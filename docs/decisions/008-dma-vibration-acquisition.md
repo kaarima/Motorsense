@@ -115,6 +115,16 @@ cycle counter (`DWT_CYCCNT`) is the real measure.
 RAM: the DMA image uses 7,896 bytes of SRAM1+SRAM2 (polling: 3,840); the
 difference is the 3,592-byte ring and the 449-byte TX buffer.
 
+## Later changes (Decision 009)
+
+- Per-block processing moved from the main loop into the DMA1 channel 1
+  interrupt, so the window FFT in the main loop cannot delay block handling.
+- The EXTI handler now checks the FIFO level before starting a burst. A stale
+  EXTI pending bit (INT1 rose while the TX-complete handler was already draining
+  the FIFO) started bursts on an almost empty FIFO once interrupts got longer.
+- The firmware is now built with `-O2`. With the detector linked, the DMA image
+  uses 7.85 M instructions per window (9.2 %); polling stays at 100 %.
+
 ## Sources
 
 Register addresses, bit positions, IRQ numbers and request IDs:
