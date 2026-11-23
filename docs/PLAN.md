@@ -39,7 +39,7 @@ Phase 2 acquisition is done (Decision 008); the on-MCU detector is Decision 009.
 - [x] Robot Framework Renode test checks CWRU window RMS against Python reference and checks the overrun counter
 - [x] Replace mock SPI window with a connected SPI slave model (C# IIS3DWB, timed at 26.667 kHz, on a G4 SPI model)
 - [x] Renode G4 DMA (G0 model with bugs A/B/D/E fixed) and minimal DMAMUX, with register-level Robot tests
-- [ ] Run the Renode suites in GitHub Actions CI
+- [x] Run the Renode suites in GitHub Actions CI (`firmware-renode` job: `tools/fetch_cwru.sh` + `tools/check_all.sh`; not yet run on GitHub: billing)
 
 ## Phase 3 — Schematic and analog simulation (weeks 3–8) · KiCad/ngspice
 - [ ] Block diagram + power budget

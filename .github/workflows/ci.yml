@@ -38,3 +38,42 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  firmware-renode:
+    # Firmware build, all Renode Robot suites, pytest (including the C/Q15
+    # parity gate) and pre-commit, in the project image: tools/check_all.sh.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the dev image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: motorsense-dev:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Cache CWRU recordings
+        uses: actions/cache@v4
+        with:
+          path: ml/data/*.mat
+          key: cwru-${{ hashFiles('tools/fetch_cwru.sh') }}
+      - name: Fetch and verify CWRU recordings
+        run: tools/fetch_cwru.sh
+      - name: Build, Renode tests, pytest, pre-commit
+        run: tools/check_all.sh
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renode-reports
+          path: |
+            log.html
+            report.html
+            robot_output.xml
+            logs/
+            build/renode_*.txt
+            build/detector_baseline.json
+          if-no-files-found: ignore
