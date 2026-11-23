@@ -1,5 +1,6 @@
 set(FIRMWARE_SOURCES
     app/main.c
+    app/vibration.c
     drivers/clock.c
     drivers/iis3dwb.c
     drivers/spi.c
@@ -17,8 +18,10 @@ add_custom_target(firmware-version
     VERBATIM
 )
 
-function(add_firmware_image target_name output_name)
-    add_executable(${target_name} ${FIRMWARE_SOURCES})
+# ACQ_SOURCE selects the acquisition path: DMA (default) or the polling baseline.
+function(add_firmware_image target_name output_name acq_source acq_mode)
+    add_executable(${target_name} ${FIRMWARE_SOURCES} ${acq_source})
+    target_compile_definitions(${target_name} PRIVATE MOTORSENSE_ACQ_MODE="${acq_mode}")
     add_dependencies(${target_name} firmware-version)
     target_include_directories(${target_name} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
@@ -59,8 +62,9 @@ function(add_firmware_image target_name output_name)
     )
 endfunction()
 
-add_firmware_image(motorsense motorsense)
-add_firmware_image(motorsense_fault_test motorsense_fault_test)
+add_firmware_image(motorsense motorsense app/acquisition_dma.c dma)
+add_firmware_image(motorsense_polling motorsense_polling app/acquisition_polling.c polling)
+add_firmware_image(motorsense_fault_test motorsense_fault_test app/acquisition_dma.c dma)
 target_compile_definitions(motorsense_fault_test PRIVATE MOTORSENSE_TEST_HARDFAULT=1)
 
 add_custom_target(size-report ALL
@@ -69,9 +73,13 @@ add_custom_target(size-report ALL
         -DSIZE=${CMAKE_SIZE}
         -P ${CMAKE_SOURCE_DIR}/firmware/cmake/report_size.cmake
     COMMAND ${CMAKE_COMMAND}
+        -DELF=$<TARGET_FILE:motorsense_polling>
+        -DSIZE=${CMAKE_SIZE}
+        -P ${CMAKE_SOURCE_DIR}/firmware/cmake/report_size.cmake
+    COMMAND ${CMAKE_COMMAND}
         -DELF=$<TARGET_FILE:motorsense_fault_test>
         -DSIZE=${CMAKE_SIZE}
         -P ${CMAKE_SOURCE_DIR}/firmware/cmake/report_size.cmake
-    DEPENDS motorsense motorsense_fault_test
+    DEPENDS motorsense motorsense_polling motorsense_fault_test
     VERBATIM
 )

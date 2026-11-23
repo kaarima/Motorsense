@@ -1,8 +1,7 @@
+#include "acquisition.h"
 #include "clock.h"
-#include "iis3dwb.h"
 #include "uart.h"
 
-#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -19,10 +18,16 @@
 #define SYSTICK_RELOAD (MOTORSENSE_SYSCLK_HZ / 1000UL - 1UL)
 
 static volatile uint32_t tick_ms;
+static uint32_t led_is_on;
 
+/* 1 ms tick; the LED heartbeat toggles every 500 ms independently of acquisition. */
 void SysTick_Handler(void)
 {
     ++tick_ms;
+    if ((tick_ms % 500U) == 0U) {
+        led_is_on ^= 1U;
+        GPIOA_BSRR = led_is_on != 0U ? (1UL << LED_PIN) : (1UL << (LED_PIN + 16U));
+    }
 }
 
 static void systick_init(void)
@@ -41,10 +46,9 @@ static void gpio_init(void)
     GPIOA_BSRR = 1UL << (LED_PIN + 16U);
 }
 
-static void delay_ms(uint32_t delay)
+static void halt(void)
 {
-    const uint32_t start = tick_ms;
-    while ((tick_ms - start) < delay) {
+    for (;;) {
         __asm volatile("wfi");
     }
 }
@@ -52,9 +56,7 @@ static void delay_ms(uint32_t delay)
 int main(void)
 {
     if (clock_init() == 0U) {
-        for (;;) {
-            __asm volatile("wfi");
-        }
+        halt();
     }
 
     systick_init();
@@ -70,31 +72,33 @@ int main(void)
     __asm volatile("udf #0");
 #endif
 
-    if (iis3dwb_init() == 0U) {
+    if (acquisition_start() == 0U) {
         (void)printf("IIS3DWB WHO_AM_I check failed\n");
         uart_flush();
-        for (;;) {
-            __asm volatile("wfi");
-        }
+        halt();
     }
     (void)printf("IIS3DWB WHO_AM_I=0x%02X ODR=26667\n", 0x7BU);
-    uart_flush();
+    (void)printf("ACQ mode=%s\n", MOTORSENSE_ACQ_MODE);
 
-    float rms_counts;
-    uint32_t sample_count;
-    uint32_t dropped_windows;
-    if (iis3dwb_capture_window(&rms_counts, &sample_count, &dropped_windows) != 0U) {
-        const uint32_t rms_hundredths = (uint32_t)(rms_counts * 100.0F + 0.5F);
-        (void)printf("VIBRATION samples=%lu rms=%lu.%02lu counts dropped=%lu\n",
-                     (unsigned long)sample_count, (unsigned long)(rms_hundredths / 100U),
-                     (unsigned long)(rms_hundredths % 100U), (unsigned long)dropped_windows);
-        uart_flush();
-    }
-
-    uint32_t led_is_on = 0U;
+    uint32_t window_index = 0U;
+    uint32_t dropped_before = 0U;
     for (;;) {
-        delay_ms(500U);
-        led_is_on ^= 1U;
-        GPIOA_BSRR = led_is_on != 0U ? (1UL << LED_PIN) : (1UL << (LED_PIN + 16U));
+        vibration_window_t window;
+        if (acquisition_process_next_block(&window) == 0U) {
+            continue;
+        }
+        const uint32_t dropped_total = acquisition_dropped();
+        const uint32_t rms_hundredths = (uint32_t)(window.rms_counts * 100.0F + 0.5F);
+        (void)printf("VIBRATION samples=%lu rms=%lu.%02lu counts dropped=%lu\n",
+                     (unsigned long)window.samples, (unsigned long)(rms_hundredths / 100U),
+                     (unsigned long)(rms_hundredths % 100U),
+                     (unsigned long)(dropped_total - dropped_before));
+        const acquisition_stats_t *stats = acquisition_stats();
+        (void)printf("ACQ window=%lu bursts=%lu ht=%lu tc=%lu blocks=%lu overruns=%lu/%lu\n",
+                     (unsigned long)++window_index, (unsigned long)stats->bursts,
+                     (unsigned long)stats->ht_irqs, (unsigned long)stats->tc_irqs,
+                     (unsigned long)stats->blocks, (unsigned long)stats->block_overruns,
+                     (unsigned long)stats->fifo_overruns);
+        dropped_before = dropped_total;
     }
 }

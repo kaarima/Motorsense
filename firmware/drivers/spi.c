@@ -20,7 +20,11 @@
 #define SPI_CR1_SPE (1UL << 6)
 #define SPI_CR1_SSI (1UL << 8)
 #define SPI_CR1_SSM (1UL << 9)
+#define SPI_CR2_RXDMAEN (1UL << 0)
+#define SPI_CR2_TXDMAEN (1UL << 1)
 #define SPI_CR2_FRXTH (1UL << 12)
+#define SPI_SR_FRLVL (3UL << 9)
+#define SPI_SR_FTLVL (3UL << 11)
 #define SPI_CR2_DS_8BIT (7UL << 8)
 
 void spi2_init(void)
@@ -61,4 +65,19 @@ uint8_t spi2_transfer(uint8_t value)
     while ((SPI2_SR & SPI_SR_RXNE) == 0U) {
     }
     return SPI2_DR;
+}
+
+void spi2_dma_enable(uint32_t rx, uint32_t tx)
+{
+    uint32_t cr2 = SPI2_CR2 & ~(SPI_CR2_RXDMAEN | SPI_CR2_TXDMAEN);
+    cr2 |= rx != 0U ? SPI_CR2_RXDMAEN : 0U;
+    cr2 |= tx != 0U ? SPI_CR2_TXDMAEN : 0U;
+    SPI2_CR2 = cr2;
+}
+
+void spi2_wait_idle(void)
+{
+    /* End of a DMA transfer: TX FIFO empty, not busy, RX FIFO drained by DMA. */
+    while ((SPI2_SR & (SPI_SR_FTLVL | SPI_SR_BSY | SPI_SR_FRLVL)) != 0U) {
+    }
 }

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Pre-push gate: firmware build, all Renode suites, pytest, pre-commit.
+# Runs inside the project image as the calling user:
+#   tools/check_all.sh            # from the repository root, on the host
+# Needs ml/data/105.mat (CWRU) for the replay; see firmware/README.md.
+set -euo pipefail
+
+IMAGE="${MOTORSENSE_IMAGE:-motorsense-dev:latest}"
+if [[ "${MOTORSENSE_IN_CONTAINER:-0}" != "1" ]]; then
+    exec docker run --rm --user "$(id -u):$(id -g)" \
+        -e HOME=/tmp -e MOTORSENSE_IN_CONTAINER=1 \
+        -e PRE_COMMIT_HOME=/workspace/build/.pre-commit-cache \
+        -v "$PWD:/workspace" -w /workspace "$IMAGE" tools/check_all.sh "$@"
+fi
+
+git config --global --add safe.directory /workspace
+
+echo "== replay"
+if [[ ! -f build/cwru_iis3dwb.bin ]]; then
+    python tools/generate_iis3dwb_playback.py ml/data/105.mat
+fi
+
+echo "== firmware build"
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=firmware/cmake/arm-none-eabi.cmake >/dev/null
+cmake --build build --parallel 4 2>&1 | grep -E "Flash:|SRAM1|error" || true
+test -f build/firmware/motorsense.elf
+
+echo "== renode tests"
+renode-test firmware/renode/tests/*.robot
+
+echo "== pytest"
+pytest -q
+
+echo "== pre-commit"
+pre-commit run --all-files
+
+echo "== all checks passed"
