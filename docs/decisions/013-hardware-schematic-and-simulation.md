@@ -73,7 +73,7 @@ the sampling switch connected every 41.7 us.
 
 ## Review
 
-`hardware/docs/design_review.md` lists 17 points, seven marked "must change or
+`hardware/docs/design_review.md` lists 18 points, seven marked "must change or
 confirm" (polyfuse voltage rating, PB8/BOOT0, USB not powering the board,
 inductor saturation current, ripple-injection values, ACS725 isolation class,
 motor-current copper). It also holds the power budget: about 65 mA typical,

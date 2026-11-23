@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerates the schematic and runs every hardware check in the KiCad 9 image:
 # generator up to date, ERC (0 errors and 0 warnings), pin map vs firmware/.repl,
-# PDF + netlist + BOM exports. From the repository root:
+# footprints and power nets, PCB pads vs schematic, PDF + netlist + BOM exports. From the repository root:
 #   hardware/kicad/build.sh            # check only (fails if outputs are stale)
 #   hardware/kicad/build.sh --update   # regenerate and rewrite the committed outputs
 set -euo pipefail
@@ -31,6 +31,14 @@ grep -E "ERC messages" "$TMP/erc.rpt"
 
 kicad-cli sch export netlist --format kicadsexpr -o "$TMP/motorsense.net" "$SCH" >/dev/null
 python3 hardware/kicad/check_pinmap.py "$TMP/motorsense.net"
+
+# Update PCB from Schematic: create the board file once; afterwards layout work in
+# KiCad owns it (use KiCad's own "Update PCB from Schematic" after schematic edits).
+PCB=hardware/kicad/motorsense.kicad_pcb
+if [[ "${1:-}" == "--update" && ! -f "$PCB" ]]; then
+    python3 hardware/kicad/update_pcb.py "$TMP/motorsense.net" "$PCB"
+fi
+python3 hardware/kicad/check_netlist.py "$TMP/motorsense.net" "$PCB"
 
 if [[ "${1:-}" == "--update" ]]; then
     kicad-cli sch export pdf -o "$OUT/motorsense_schematic.pdf" "$SCH" >/dev/null
