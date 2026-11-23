@@ -17,6 +17,6 @@ G474 SPI2 reads IIS3DWB and streams the CWRU window
 Create Machine And Load ELF
     [Arguments]    ${elf}
     Execute Command    mach create
-    Execute Command    include @${CURDIR}/../models/IIS3DWB.cs
+    Execute Command    include @${CURDIR}/../models/include_all.resc
     Execute Command    machine LoadPlatformDescription @${CURDIR}/../motorsense_g474.repl
     Execute Command    sysbus LoadELF @${CURDIR}/../../../build/firmware/${elf}

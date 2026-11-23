@@ -3,9 +3,12 @@ nvic: IRQControllers.NVIC @ sysbus 0xE000E000
     systickFrequency: 170000000
     IRQ -> cpu@0
 
+// 170 MIPS approximates one instruction per cycle at SYSCLK, so emulated time and
+// instruction counts are on the same scale as the real 170 MHz core.
 cpu: CPU.CortexM @ sysbus
     cpuType: "cortex-m4"
     nvic: nvic
+    PerformanceInMips: 170
 
 flash: Memory.MappedMemory @ sysbus 0x08000000
     size: 0x80000
@@ -34,11 +37,42 @@ lpuart1: UART.STM32F7_USART @ sysbus <0x40008000, +0x400>
     lowPowerMode: true
     IRQ -> nvic@91
 
-// The G474 uses the classic SPI register map modeled by STM32SPI.
-spi2: SPI.STM32SPI @ sysbus 0x40003800
+// SPI2 + IIS3DWB, DMA1 + DMAMUX1, SYSCFG + EXTI. Custom models live in
+// models/ and must be included before this file is loaded; see Decision 008.
+spi2: SPI.STM32G4SPI @ sysbus 0x40003800
     IRQ -> nvic@36
+    RxDmaRequest -> dmamux@12
+    TxDmaRequest -> dmamux@13
 
 iis3dwb: Sensors.IIS3DWB @ spi2
+    INT1 -> gpioPortB@11
+
+// DMAMUX channels 0-7 drive DMA1 channels 1-8 (HAL DMA_CalcDMAMUXChannelBaseAndMask).
+dmamux: DMA.STM32G4DMAMUX @ sysbus 0x40020800
+    [0-7] -> dma1@[1-8]
+
+dma1: DMA.STM32G4DMA @ sysbus 0x40020000
+    numberOfChannels: 8
+    [0-6] -> nvic@[11-17]
+    7 -> nvic@96
+
+syscfg: Miscellaneous.STM32_SYSCFG @ sysbus 0x40010000
+    [0-15] -> exti@[0-15]
+
+// G4 EXTI lines 0-15 use the same IMR1/EMR1/RTSR1/FTSR1/SWIER1/PR1 layout as F4.
+exti: IRQControllers.STM32F4_EXTI @ sysbus 0x40010400
+    numberOfOutputLines: 16
+    [0-4] -> nvic@[6-10]
+    [5-9] -> nvicInput23@[0-4]
+    [10-15] -> nvicInput40@[0-5]
+
+nvicInput23: Miscellaneous.CombinedInput @ none
+    numberOfInputs: 5
+    -> nvic@23
+
+nvicInput40: Miscellaneous.CombinedInput @ none
+    numberOfInputs: 6
+    -> nvic@40
 
 gpioPortA: GPIOPort.STM32_GPIOPort @ sysbus <0x48000000, +0x400>
     modeResetValue: 0xFFFFFFFF
@@ -49,6 +83,9 @@ led: Miscellaneous.LED @ gpioPortA
 gpioPortA:
     5 -> led@0
 
+// PB11 = IIS3DWB INT1 (input, via SYSCFG to EXTI11); PB12 = IIS3DWB chip select.
 gpioPortB: GPIOPort.STM32_GPIOPort @ sysbus <0x48000400, +0x400>
     modeResetValue: 0xFFFFFFFF
     numberOfAFs: 16
+    [0-11] -> syscfg#1@[0-11]
+    12 -> iis3dwb@0
